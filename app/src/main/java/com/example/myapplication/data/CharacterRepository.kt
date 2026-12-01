@@ -8,6 +8,7 @@ import com.example.myapplication.data.model.LoadException
 import com.example.myapplication.data.remote.CharacterDto
 import com.example.myapplication.data.remote.RickAndMortyApi
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
 import retrofit2.HttpException
 import java.io.IOException
 import java.util.concurrent.ConcurrentHashMap
@@ -20,7 +21,7 @@ class CharacterRepository(private val api: RickAndMortyApi) {
     suspend fun getCharacters(page: Int, status: CharacterStatus?): Result<CharactersPage> {
         cache[status to page]?.let { return Result.success(it) }
         return try {
-            val response = api.getCharacters(page, status?.apiValue)
+            val response = withRateLimitRetry { api.getCharacters(page, status?.apiValue) }
             val result = CharactersPage(
                 characters = response.results.map { it.toDomain() },
                 nextPage = if (response.info.next != null) page + 1 else null,
@@ -36,6 +37,20 @@ class CharacterRepository(private val api: RickAndMortyApi) {
 }
 
 private const val HTTP_TOO_MANY_REQUESTS = 429
+private const val RATE_LIMIT_RETRIES = 2
+private const val RATE_LIMIT_BASE_DELAY_MS = 2_000L
+
+private suspend fun <T> withRateLimitRetry(block: suspend () -> T): T {
+    repeat(RATE_LIMIT_RETRIES) { attempt ->
+        try {
+            return block()
+        } catch (e: HttpException) {
+            if (e.code() != HTTP_TOO_MANY_REQUESTS) throw e
+            delay(RATE_LIMIT_BASE_DELAY_MS * (attempt + 1))
+        }
+    }
+    return block()
+}
 
 private fun Exception.toLoadError(): LoadError = when (this) {
     is IOException -> LoadError.NETWORK
