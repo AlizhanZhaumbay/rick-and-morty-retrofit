@@ -1,0 +1,17 @@
+<resources>
+    <string name="app_name">Rick and Morty</string>
+    <string name="filter_all">All</string>
+    <string name="status_alive">Alive</string>
+    <string name="status_dead">Dead</string>
+    <string name="status_unknown">Unknown</string>
+    <string name="last_known_location">Last known location</string>
+    <plurals name="episodes_count">
+        <item quantity="one">%1$d episode</item>
+        <item quantity="other">%1$d episodes</item>
+    </plurals>
+    <string name="retry">Retry</string>
+    <string name="error_network">No internet connection</string>
+    <string name="error_rate_limit">Too many requests, wait a minute and retry</string>
+    <string name="error_server">Server error, please try again later</string>
+    <string name="error_unknown">Something went wrong</string>
+</resources>
